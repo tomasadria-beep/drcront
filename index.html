@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Control Puerta Airbnb</title>
+<style>
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  background: #fff; /* Fons totalment blanc */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.container {
+  background: rgba(255,255,255,0.95);
+  border-radius: 20px;
+  box-shadow: 0 12px 24px rgba(0,0,0,0.2);
+  padding: 40px 30px;
+  text-align: center;
+  width: 90%;
+  max-width: 400px;
+}
+h1 {
+  font-size: 26px;
+  margin-bottom: 20px;
+  color: #333;
+  opacity: 1;
+  transition: opacity 0.5s;
+}
+.button {
+  width: 100%;
+  padding: 20px;
+  font-size: 22px;
+  border: none;
+  border-radius: 16px;
+  cursor: pointer;
+  background: linear-gradient(145deg, #4CAF50, #27AE60);
+  color: #fff;
+  box-shadow: 0 6px #1E8449;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.button:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px #1E8449;
+}
+.button .icon {
+  margin-right: 10px;
+}
+.log {
+  margin-top: 20px;
+  font-size: 16px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f0f0f0;
+  color: #333;
+  min-height: 24px;
+  opacity: 1;
+  transition: opacity 0.5s;
+}
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1 id="title">Control de Puerta</h1>
+    <button class="button" id="btn"><span class="icon">👉</span><span id="btnText">Pulsar para abrir puerta</span></button>
+    <div class="log" id="log">Listo.</div>
+  </div>
+
+<script>
+const HOST = "shelly-3-eu.shelly.cloud";
+const AUTH_KEY = "MTQ5MjN1aWQ8E35EF73EED4A229C823C03F50C9A67955DB87DD71190BD0F1D08640F102B8D4C80A028D850B5A67";
+const DEVICE_ID = "485519ca041a";
+
+// Textos por idioma
+const texts = [
+  { title: "Control de Puerta", button: "Pulsar para abrir puerta", ready: "Listo.", sending: "Enviando orden...", success: "✅ Puerta abierta", error: "❌ Error:" },
+  { title: "Door Control", button: "Press to open door", ready: "Ready.", sending: "Sending command...", success: "✅ Door opened", error: "❌ Error:" },
+  { title: "Contrôle Porte", button: "Appuyer pour ouvrir", ready: "Prêt.", sending: "Envoi de commande...", success: "✅ Porte ouverte", error: "❌ Erreur:" }
+];
+
+let langIndex = 0;
+let fetching = false;
+
+// Ciclo fade para título y log
+function cycleText() {
+  const titleEl = document.getElementById("title");
+  const logEl = document.getElementById("log");
+  const text = texts[langIndex];
+  
+  // Fade out
+  titleEl.style.opacity = 0;
+  logEl.style.opacity = 0;
+
+  setTimeout(() => {
+    titleEl.textContent = text.title;
+    if (!fetching) logEl.textContent = text.ready;
+    // Fade in
+    titleEl.style.opacity = 1;
+    logEl.style.opacity = 1;
+    langIndex = (langIndex + 1) % texts.length;
+  }, 500);
+
+  // Cambiar texto del botón sin fade
+  document.getElementById("btnText").textContent = text.button;
+}
+
+setInterval(cycleText, 1000); // cada 1 segundo
+
+async function abrirPuerta() {
+  const logEl = document.getElementById("log");
+  const currentText = texts[(langIndex+2)%3]; // idioma actual
+  logEl.style.opacity = 0;
+  setTimeout(() => { logEl.style.opacity = 1; logEl.textContent = currentText.sending; }, 250);
+  
+  fetching = true;
+  try {
+    const url = `https://${HOST}/device/relay/control`;
+    const body = new URLSearchParams({
+      id: DEVICE_ID,
+      auth_key: AUTH_KEY,
+      channel: 0,
+      turn: "on",
+      timer: 1
+    });
+    const r = await fetch(url, { method: "POST", body: body });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    setTimeout(() => { logEl.textContent = currentText.success; }, 250);
+  } catch(e) {
+    setTimeout(() => { logEl.textContent = currentText.error + " " + e.message; }, 250);
+  }
+  fetching = false;
+}
+
+document.getElementById("btn").addEventListener("click", abrirPuerta);
+</script>
+</body>
+</html>
